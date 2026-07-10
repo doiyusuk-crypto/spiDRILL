@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0F131A">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SPIドリル">
+<title>SPI 非言語ドリル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F131A; --surface:#161B24; --surface2:#1E2531; --line:#2B333F;
+    --ink:#EAEEF5; --muted:#828EA1; --muted2:#5C6675;
+    --mint:#48E0AE; --mint-soft:rgba(72,224,174,.13);
+    --amber:#F3B33F; --amber-soft:rgba(243,179,63,.13); --coral:#FF6B6B; --coral-soft:rgba(255,107,107,.14);
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:"Noto Sans JP",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{background:var(--bg); color:var(--ink); font-family:var(--sans); display:flex; justify-content:center; overflow:hidden; font-feature-settings:"palt";}
+  .app{width:100%; max-width:460px; height:100dvh; min-height:100vh; display:flex; flex-direction:column; position:relative; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);}
+  .screen{display:none; flex-direction:column; flex:1; min-height:0;}
+  .screen.active{display:flex;}
+  .eyebrow{font-size:.68rem; letter-spacing:.2em; color:var(--muted2); font-weight:700;}
+  .tnum{font-family:var(--mono); font-variant-numeric:tabular-nums;}
+  button{font-family:var(--sans); color:inherit; cursor:pointer; border:none; background:none;}
+
+  #start{padding:22px 20px; overflow-y:auto; gap:20px;}
+  .brand{display:flex; flex-direction:column; gap:6px; margin-top:4px;}
+  .brand .mark{font-family:var(--mono); font-weight:800; font-size:1.7rem; letter-spacing:-.01em; display:flex; align-items:baseline; gap:.4ch;}
+  .brand .mark .dot{color:var(--mint);}
+  .brand .sub{color:var(--muted); font-size:.8rem;}
+  .field{display:flex; flex-direction:column; gap:10px;}
+  .catgrid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .cat{border:1px solid var(--line); background:var(--surface); color:var(--muted); padding:12px 10px; border-radius:12px; font-size:.88rem; font-weight:500; transition:border-color .15s,color .15s,background .15s; text-align:center;}
+  .cat.mix{grid-column:1 / -1; color:var(--ink); font-weight:700; border-color:var(--amber); background:var(--amber-soft);}
+  .cat[aria-pressed="true"]{color:var(--ink); border-color:var(--mint); background:var(--mint-soft);}
+  .cat.mix[aria-pressed="true"]{border-color:var(--amber); background:var(--amber-soft); box-shadow:0 0 0 1px var(--amber) inset;}
+  .cat:active{transform:scale(.98);}
+  .pills{display:flex; gap:8px;}
+  .pill{flex:1; border:1px solid var(--line); background:var(--surface); color:var(--muted); padding:11px; border-radius:12px; font-size:.9rem; font-weight:500; transition:border-color .15s,color .15s,background .15s; text-align:center;}
+  .pill[aria-pressed="true"]{color:var(--ink); border-color:var(--mint); background:var(--mint-soft);}
+  .pill .hint{display:block; font-size:.68rem; color:var(--muted2); margin-top:2px; font-weight:400;}
+  .pill[aria-pressed="true"] .hint{color:var(--muted);}
+  .bestrow{display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding-top:15px;}
+  .bestrow .lab{color:var(--muted); font-size:.8rem;} .bestrow .val{font-family:var(--mono); font-size:1.15rem; font-weight:700;}
+  .bestrow .val.none{color:var(--muted2); font-size:.95rem; font-weight:500;}
+  .cta{background:var(--mint); color:#06231A; font-weight:700; font-size:1.05rem; padding:16px; border-radius:15px; letter-spacing:.03em; transition:filter .15s,transform .1s; margin-top:2px;}
+  .cta:active{transform:translateY(1px); filter:brightness(.95);}
+
+  .progress{height:3px; background:var(--surface2); flex:0 0 auto;}
+  .progress .fill{height:100%; background:var(--mint); width:0; transition:width .25s ease;}
+  .hud{display:flex; align-items:center; justify-content:space-between; padding:13px 18px 6px;}
+  .hud .count{font-family:var(--mono); color:var(--muted); font-size:.82rem;}
+  .hud .clock{font-family:var(--mono); font-size:.92rem; font-weight:500; display:flex; align-items:center; gap:6px;}
+  .hud .clock.paused{color:var(--amber);}
+  .hud .clock .pz{font-size:.64rem; letter-spacing:.08em; opacity:0; transition:opacity .15s;}
+  .hud .clock.paused .pz{opacity:1;}
+  .hud .quit{color:var(--muted2); font-size:.8rem; padding:6px 4px;}
+  .qwrap{flex:1; min-height:0; overflow-y:auto; padding:8px 18px 12px; display:flex; flex-direction:column; gap:16px;}
+  .qtext{font-size:clamp(1.1rem,4.6vw,1.4rem); line-height:1.75; letter-spacing:.01em;}
+  .choices{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .choice{display:flex; align-items:center; gap:9px; text-align:left; background:var(--surface2); border:1px solid var(--line); border-radius:13px; padding:13px 12px; font-size:1.02rem; transition:border-color .12s,background .12s,opacity .12s; min-width:0;}
+  .choice .badge{font-family:var(--mono); font-size:.72rem; color:var(--muted2); border:1px solid var(--line); border-radius:6px; width:1.6em; height:1.6em; display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
+  .choice .txt{font-family:var(--mono),var(--sans); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .choice:active{transform:scale(.98);}
+  .choice.correct{border-color:var(--mint); background:var(--mint-soft);} .choice.correct .badge{border-color:var(--mint); color:var(--mint);}
+  .choice.wrong{border-color:var(--coral); background:var(--coral-soft);} .choice.wrong .badge{border-color:var(--coral); color:var(--coral);}
+  .choice.dim{opacity:.4;} .choice.locked{pointer-events:none;}
+  .reveal{border:1px solid var(--line); background:var(--surface); border-radius:14px; padding:14px 15px; display:none; flex-direction:column; gap:8px;}
+  .reveal.show{display:flex; animation:fade .2s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);}to{opacity:1;}}
+  .reveal .rtag{align-self:flex-start; font-size:.7rem; font-weight:700; letter-spacing:.04em; padding:3px 9px; border-radius:20px; background:var(--surface2); color:var(--muted);}
+  .reveal .rtag.ok{background:var(--mint-soft); color:var(--mint);} .reveal .rtag.ng{background:var(--coral-soft); color:var(--coral);}
+  .reveal .rsol{font-size:.92rem; line-height:1.75; color:var(--ink);}
+  .drillfoot{flex:0 0 auto; padding:10px 18px 16px;}
+  .nextbtn{width:100%; background:var(--mint); color:#06231A; font-weight:700; font-size:1.02rem; padding:15px; border-radius:14px; transition:filter .15s,transform .1s;}
+  .nextbtn:active{transform:translateY(1px); filter:brightness(.95);}
+  .nextbtn.hidden{visibility:hidden;}
+
+  #result{padding:24px 20px 16px; overflow-y:auto; gap:16px;}
+  .result-hero{display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:6px;}
+  .result-hero .eyebrow{margin-bottom:6px;}
+  .result-hero .big{font-family:var(--mono); font-size:3.6rem; font-weight:800; line-height:1; display:flex; align-items:baseline; gap:.12em;}
+  .result-hero .big .unit{font-size:1.1rem; font-weight:500; color:var(--muted);}
+  .verdict{font-size:.9rem; font-weight:700; padding:5px 13px; border-radius:20px; margin-top:10px;}
+  .verdict.best{background:var(--mint-soft); color:var(--mint);} .verdict.near{background:var(--surface2); color:var(--muted);}
+  .stats{display:flex; gap:10px;}
+  .stat{flex:1; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:13px 12px; display:flex; flex-direction:column; gap:3px;}
+  .stat .k{color:var(--muted); font-size:.72rem;} .stat .v{font-family:var(--mono); font-size:1.4rem; font-weight:700;} .stat .v small{font-size:.85rem; color:var(--muted); font-weight:500;}
+  .laps{display:flex; flex-direction:column; gap:2px;} .laps .eyebrow{margin-bottom:8px;}
+  .lap{display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--surface2);}
+  .lap .mk{width:1.5em; height:1.5em; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:.8rem; flex:0 0 auto;}
+  .lap .mk.ok{background:var(--mint-soft); color:var(--mint);} .lap .mk.ng{background:var(--coral-soft); color:var(--coral);}
+  .lap .lc{font-size:.85rem; color:var(--ink); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .lap .lt{font-family:var(--mono); font-size:.82rem; color:var(--muted); width:3.4em; text-align:right;}
+  .actions{display:flex; flex-direction:column; gap:9px; margin-top:6px;}
+  .btn{padding:15px; border-radius:14px; font-weight:700; font-size:.98rem; text-align:center; transition:transform .1s;}
+  .btn:active{transform:translateY(1px);}
+  .btn.primary{background:var(--mint); color:#06231A;} .btn.ghost{background:var(--surface); border:1px solid var(--line); color:var(--ink);}
+  @media (prefers-reduced-motion: reduce){*{animation:none !important; transition:none !important;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="screen active" id="start">
+    <div class="brand">
+      <div class="mark">SPI 非言語ドリル<span class="dot">.</span></div>
+      <div class="sub">分野別に、本番形式（8択＋解き方）で解く力をつける</div>
+    </div>
+    <div class="field">
+      <div class="eyebrow">分野</div>
+      <div class="catgrid" id="catGrid"></div>
+    </div>
+    <div class="field">
+      <div class="eyebrow">難易度</div>
+      <div class="pills" id="lvPills">
+        <button class="pill" data-lv="1" aria-pressed="true">基礎<span class="hint">数値やさしめ・基本型</span></button>
+        <button class="pill" data-lv="2" aria-pressed="false">本番<span class="hint">SPI水準・応用型あり</span></button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="eyebrow">問題数</div>
+      <div class="pills" id="cntPills">
+        <button class="pill" data-cnt="5" aria-pressed="true">5問</button>
+        <button class="pill" data-cnt="10" aria-pressed="false">10問</button>
+        <button class="pill" data-cnt="20" aria-pressed="false">20問</button>
+      </div>
+    </div>
+    <div class="bestrow"><span class="lab">この設定のベスト平均</span><span class="val none" id="bestVal">記録なし</span></div>
+    <button class="cta" id="startBtn">スタート</button>
+  </section>
+
+  <section class="screen" id="drill">
+    <div class="progress"><div class="fill" id="progFill"></div></div>
+    <div class="hud">
+      <span class="count tnum" id="hudCount">1 / 5</span>
+      <span class="clock tnum" id="hudClock"><span class="pz">一時停止</span><span id="clockNum">0.0</span></span>
+      <button class="quit" id="quitBtn">やめる</button>
+    </div>
+    <div class="qwrap">
+      <div class="qtext" id="qText"></div>
+      <div class="choices" id="choices"></div>
+      <div class="reveal" id="reveal">
+        <span class="rtag" id="rTag"></span>
+        <div class="rsol" id="rSol"></div>
+      </div>
+    </div>
+    <div class="drillfoot"><button class="nextbtn hidden" id="nextBtn">次へ →</button></div>
+  </section>
+
+  <section class="screen" id="result">
+    <div class="result-hero">
+      <div class="eyebrow">平均回答タイム</div>
+      <div class="big tnum"><span id="avgVal">0.0</span><span class="unit">秒/問</span></div>
+      <div class="verdict near" id="verdict">—</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="k">正答数</span><span class="v tnum" id="scoreVal">0<small>/0</small></span></div>
+      <div class="stat"><span class="k">正答率</span><span class="v tnum" id="accVal">0<small>%</small></span></div>
+    </div>
+    <div class="laps"><div class="eyebrow">結果（1問ごと・回答にかけた時間）</div><div id="lapList"></div></div>
+    <div class="actions" id="resultActions"></div>
+  </section>
+</div>
+<script>
+(function(){
+"use strict";
+// ===== SPI generators v2: lv (1=基礎,2=本番) + 8 choices =====
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[ri(0,a.length-1)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;}
+function fs(n,d){if(d===undefined)d=1;if(d<0){n=-n;d=-d;}const g=gcd(n,d);n/=g;d/=g;return d===1?`${n}`:`${n}/${d}`;}
+function fact(n){let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+const nPr=(n,r)=>fact(n)/fact(n-r);
+const nCr=(n,r)=>fact(n)/(fact(r)*fact(n-r));
+const fmtT=t=>`${Math.floor(t/60)}:${String(((t%60)+60)%60).padStart(2,'0')}`;
+
+// build 8 distinct numeric options (incl correct)
+function numOpts(ans,extra,suffix){
+  suffix=suffix||'';ans=Math.round(ans);
+  const seen=new Set([ans]);const out=[ans];
+  (extra||[]).forEach(c=>{c=Math.round(c);if(out.length<8&&c>0&&!seen.has(c)){seen.add(c);out.push(c);}});
+  let d=1;
+  while(out.length<8&&d<2000){
+    [ans+d,ans-d,ans+2*d,ans-2*d,Math.round(ans*(1+0.1*d)),Math.round(ans*(1-0.1*d))].forEach(c=>{
+      if(out.length<8&&c>0&&!seen.has(c)){seen.add(c);out.push(c);}});
+    d++;
+  }
+  return shuffle(out.map(x=>x+suffix));
+}
+// build 8 distinct fraction options (incl correct); extraPairs:[[n,d],...]
+function fracOpts(n,d,suffix,extraPairs){
+  suffix=suffix||'';
+  const ansS=fs(n,d)+suffix;const seen=new Set([ansS]);const out=[ansS];
+  const push=(pn,pd)=>{if(out.length>=8)return;if(pn>0&&pd>0){const s=fs(pn,pd)+suffix;if(!seen.has(s)){seen.add(s);out.push(s);}}};
+  (extraPairs||[]).forEach(p=>push(p[0],p[1]));
+  let i=1;
+  while(out.length<8&&i<120){push(n,d+i);push(n,d-i);push(n+i,d);push(n-i,d);push(n*2,d+i);push(n+i,d+i);i++;}
+  return shuffle(out);
+}
+// build 8 distinct time options
+function timeOpts(arrMin){
+  const ansS=fmtT(arrMin);const seen=new Set([ansS]);const out=[ansS];
+  const offs=[-5,5,-10,10,-11,11,-1,1,-2,2,15,-15,60,7,-7,13,-13,20,-20,25,-25,3,-3];
+  for(const o of offs){if(out.length>=8)break;const t=arrMin+o;if(t>=0){const s=fmtT(t);if(!seen.has(s)){seen.add(s);out.push(s);}}}
+  let e=30;while(out.length<8){const t=arrMin+e;const s=fmtT(t);if(!seen.has(s)){seen.add(s);out.push(s);}e++;}
+  return shuffle(out);
+}
+// build 8 distinct base-n string options
+function baseOpts(dec,base){
+  const ansS=dec.toString(base);const seen=new Set([ansS]);const out=[ansS];
+  let i=1;while(out.length<8&&i<200){[dec+i,dec-i].forEach(v=>{if(out.length<8&&v>0){const s=v.toString(base);if(!seen.has(s)){seen.add(s);out.push(s);}}});i++;}
+  return shuffle(out);
+}
+// build 8 digit options (0-9) incl correct
+function digitOpts(dig){
+  const all=['0','1','2','3','4','5','6','7','8','9'];const a=String(dig);
+  const others=shuffle(all.filter(x=>x!==a)).slice(0,7);
+  return shuffle([a,...others]);
+}
+
+const GEN={};
+
+// 1) 損益算
+GEN.rieki=(lv)=>{
+  const C=ri(1,lv===1?15:30)*100;
+  const r=pick(lv===1?[0.1,0.2,0.25,0.5]:[0.1,0.2,0.25,0.3,0.4,0.5]);
+  const t=lv===1?pick([0,1]):pick([0,1,2]);
+  if(t===0){const teika=Math.round(C*(1+r));
+    return{cat:'損益算',q:`原価${C}円の商品に${r*100}%の利益を見込んで定価をつけた。定価はいくらか。`,
+      a:`${teika}円`,sol:`定価 = ${C}×(1+${r*100}/100) = ${teika}円`,
+      choices:numOpts(teika,[C,C*(1-r),C+C*r*2,teika+C*0.1],'円')};}
+  if(t===1){const profit=Math.round(C*r);
+    return{cat:'損益算',q:`原価${C}円の商品に${r*100}%の利益を見込む。見込む利益額はいくらか。`,
+      a:`${profit}円`,sol:`利益 = ${C}×${r*100}/100 = ${profit}円`,
+      choices:numOpts(profit,[C*(1+r),C-profit,profit*2],'円')};}
+  const teika=Math.round(C*(1+r)),sale=Math.round(teika*0.8),profit=sale-C;
+  return{cat:'損益算',q:`原価${C}円の商品に${r*100}%の利益を見込んで定価をつけたが、定価の20%引きで売った。利益はいくらか。`,
+    a:`${profit}円`,sol:`定価 ${C}×${1+r}=${teika}円 → 売価 ${teika}×0.8=${sale}円 → 利益 ${sale}−${C}=${profit}円`,
+    choices:numOpts(profit,[C*r,sale,teika-C],'円')};
+};
+
+// 2) 料金の割引
+GEN.waribiki=(lv)=>{
+  const P=ri(3,lv===1?8:10)*100,T=pick(lv===1?[10,20]:[10,15,20]),d=pick(lv===1?[0.1,0.2]:[0.1,0.2,0.3]);
+  const N=T+ri(lv===1?3:5,lv===1?10:20),disc=Math.round(P*(1-d)),total=P*T+disc*(N-T);
+  return{cat:'料金の割引',q:`ある施設の入場料は1人${P}円だが、${T}人を超えた分は${d*100}%引きになる。${N}人で入場するといくらか。`,
+    a:`${total}円`,sol:`${P}×${T} + ${disc}×${N-T} = ${P*T} + ${disc*(N-T)} = ${total}円`,
+    choices:numOpts(total,[P*N,P*N*(1-d),P*T+P*(N-T),total+P],'円')};
+};
+
+// 3) 料金の分割払い
+GEN.bunkatsu=(lv)=>{
+  const useFrac = lv===1?false:pick([true,false]);
+  if(!useFrac){
+    const down=ri(1,lv===1?3:5)*10000,monthly=ri(2,lv===1?8:12)*1000,k=pick(lv===1?[3,4,5,6]:[3,4,5,6,8,10,12]);
+    const total=down+monthly*k;
+    return{cat:'分割払い',q:`${total}円の商品を、頭金${down}円を払い、残りを毎月均等に${k}回で支払う。1回の支払額はいくらか。`,
+      a:`${monthly}円`,sol:`(${total}−${down})÷${k} = ${total-down}÷${k} = ${monthly}円`,
+      choices:numOpts(monthly,[total/k,(total-down)/(k-1),monthly*2],'円')};
+  }
+  const down=pick([[1,3],[1,4],[1,5],[2,5],[1,6]]),k=pick([3,4,5,6]);
+  const remN=down[1]-down[0],remD=down[1],eachN=remN,eachD=remD*k;
+  return{cat:'分割払い',q:`ある品物を分割払いで買う。頭金として代金全体の${fs(down[0],down[1])}を払い、残りを${k}回の均等払いにした。1回の支払額は代金全体のどれだけにあたるか。`,
+    a:fs(eachN,eachD),sol:`残り (1−${fs(down[0],down[1])})=${fs(remN,remD)} を ${k}等分 → ${fs(remN,remD)}÷${k} = ${fs(eachN,eachD)}`,
+    choices:fracOpts(eachN,eachD,'',[[remN,remD],[1,k],[down[0],down[1]],[remN,remD*(k+1)]])};
+};
+
+// 4) 料金の精算
+GEN.seisan=(lv)=>{
+  const twoP = lv===1?false:pick([true,false]);
+  if(twoP){
+    let a=ri(2,8)*100,b=ri(2,8)*100;if(a<b)[a,b]=[b,a];if(a===b)a+=100;const owe=(a-b)/2;
+    return{cat:'料金の精算',q:`AとBで食事をし、Aが${a}円、Bが${b}円を支払った。費用を割り勘にするには、BはAにいくら渡せばよいか。`,
+      a:`${owe}円`,sol:`合計 ${a+b}円 → 1人 ${(a+b)/2}円。Bは ${(a+b)/2}−${b} = ${owe}円 渡す`,
+      choices:numOpts(owe,[a-b,(a+b)/2,b/2],'円')};
+  }
+  const total=ri(3,lv===1?12:20)*300,share=total/3;
+  return{cat:'料金の精算',q:`3人で均等に負担する費用${total}円を、Aがまとめて立て替えて支払った。BがAに支払う額はいくらか。`,
+    a:`${share}円`,sol:`${total}÷3 = ${share}円`,choices:numOpts(share,[total/2,share*2,total],'円')};
+};
+
+// 5) 割合
+GEN.wariai=(lv)=>{
+  const reverse = lv===1?false:pick([true,false]);
+  if(reverse){
+    const p=pick([5,10,20,25,40,50,75]),Y=ri(2,20)*100,X=Math.round(Y*p/100);
+    return{cat:'割合',q:`ある数の${p}%は${X}である。ある数はいくつか。`,
+      a:`${Y}`,sol:`${X}÷${p/100} = ${Y}`,choices:numOpts(Y,[X*p/100,X,X*100/(100-p)])};
+  }
+  const total=ri(1,lv===1?8:15)*40,p=pick(lv===1?[10,20,25,50]:[25,30,40,50,60,75]),part=Math.round(total*p/100);
+  return{cat:'割合',q:`ある学校の生徒${total}人のうち${p}%が電車通学である。電車通学の生徒は何人か。`,
+    a:`${part}人`,sol:`${total}×${p}/100 = ${part}人`,choices:numOpts(part,[total-part,part+total*0.1,total],'人')};
+};
+
+// 6) 仕事算
+GEN.shigoto=(lv)=>{
+  const src=lv===1?[2,3,4,6]:[2,3,4,5,6,8,10,12];
+  let a=pick(src),b=pick(src);if(a===b)b=(a===src[src.length-1]?src[0]:src[src.length-1]);
+  const n=a*b,d=a+b;
+  return{cat:'仕事算',q:`ある仕事をAは${a}日、Bは${b}日で仕上げる。2人で協力すると何日で終わるか。`,
+    a:fs(n,d)+'日',sol:`1日の仕事量 1/${a}+1/${b} = ${fs(d,n)} → かかる日数は ${fs(n,d)}日`,
+    choices:fracOpts(n,d,'日',[[Math.min(a,b),1],[Math.max(a,b),1],[a+b,2],[n,d+1]])};
+};
+
+// 7) 速さ・距離・時間
+GEN.sokudo=(lv)=>{
+  const t=lv===1?0:ri(0,2);
+  if(t===0){const v=ri(3,lv===1?12:20)*(lv===1?1:3),h=ri(2,lv===1?5:6),dkm=v*h;
+    return{cat:'速さ・距離・時間',q:`時速${v}kmで${h}時間進んだ。進んだ距離は何kmか。`,
+      a:`${dkm}km`,sol:`${v}×${h} = ${dkm}km`,choices:numOpts(dkm,[v+h,v*(h+1),dkm/h*2],'km')};}
+  if(t===1){const v=ri(4,15),h=ri(2,8),dkm=v*h;
+    return{cat:'速さ・距離・時間',q:`${dkm}kmの道のりを${h}時間で進んだ。時速は何kmか。`,
+      a:`${v}km/時`,sol:`${dkm}÷${h} = ${v}km/時`,choices:numOpts(v,[dkm/(h+1),dkm-h,v+h],'km/時')};}
+  const vm=ri(50,300),tmin=ri(3,12),dm=vm*tmin;
+  return{cat:'速さ・距離・時間',q:`分速${vm}mで${tmin}分歩いた。進んだ距離は何mか。`,
+    a:`${dm}m`,sol:`${vm}×${tmin} = ${dm}m`,choices:numOpts(dm,[vm+tmin,vm*(tmin+1),dm/2],'m')};
+};
+
+// 8) 時刻表・駅伝
+GEN.jikoku=(lv)=>{
+  const arrival = lv===1?true:pick([true,false]);
+  if(arrival){
+    const h=ri(6,20),m=pick([0,5,10,15,20,25,30,40,45]);
+    const d1=ri(15,lv===1?35:50),w=pick([2,3,5]),d2=ri(15,lv===1?35:50);
+    const startMin=h*60+m,addMin=d1+w+d2,arrMin=startMin+addMin;
+    return{cat:'時刻表',q:`列車がA駅を${fmtT(startMin)}に発車し、B駅まで${d1}分、B駅で${w}分停車、そこからC駅まで${d2}分かかる。C駅到着は何時何分か。`,
+      a:fmtT(arrMin),sol:`${d1}+${w}+${d2}=${addMin}分後 → ${fmtT(startMin)} の ${addMin}分後 = ${fmtT(arrMin)}`,
+      choices:timeOpts(arrMin)};
+  }
+  const legs=[ri(20,40),ri(20,40),ri(20,40),ri(20,40)],total=legs.reduce((s,x)=>s+x,0);
+  const mi=ri(0,3),known=legs.filter((_,i)=>i!==mi);
+  return{cat:'駅伝',q:`4区間の駅伝で、チームの合計タイムは${total}分だった。第${mi+1}区以外の3区間の記録が${known.join('分, ')}分のとき、第${mi+1}区の記録は何分か。`,
+    a:`${legs[mi]}分`,sol:`${total} − (${known.join('+')}) = ${total} − ${known.reduce((s,x)=>s+x,0)} = ${legs[mi]}分`,
+    choices:numOpts(legs[mi],[total-known[0],known[0]],'分')};
+};
+
+// 9) 旅人算
+GEN.tabibito=(lv)=>{
+  const meet = lv===1?true:pick([true,false]);
+  if(meet){const va=ri(3,lv===1?8:12),vb=ri(3,lv===1?8:12),h=ri(2,lv===1?4:5),D=(va+vb)*h;
+    return{cat:'旅人算',q:`${D}km離れたA地点とB地点から、太郎は時速${va}km、花子は時速${vb}kmで向かい合って同時に出発した。2人が出会うのは何時間後か。`,
+      a:`${h}時間後`,sol:`2人は1時間に ${va}+${vb}=${va+vb}km 近づく → ${D}÷${va+vb} = ${h}時間後`,
+      choices:numOpts(h,[D/va,D/vb,h+1,h+2],'時間後')};}
+  const vs=ri(3,8),vf=vs+ri(2,6),h=ri(2,5),gap=(vf-vs)*h;
+  return{cat:'旅人算',q:`兄が時速${vf}km、弟が時速${vs}kmで同じ方向へ進む。弟が${gap}km先にいるとき、兄が弟に追いつくのは何時間後か。`,
+    a:`${h}時間後`,sol:`1時間に ${vf}−${vs}=${vf-vs}km 差が縮む → ${gap}÷${vf-vs} = ${h}時間後`,
+    choices:numOpts(h,[gap/vf,gap/vs,h+1,h+2],'時間後')};
+};
+
+// 10) 通過算
+GEN.tsuuka=(lv)=>{
+  const vmap={36:10,54:15,72:20,90:25,108:30};
+  const vkmh=pick(Object.keys(vmap).map(Number)),s=vmap[vkmh];
+  const pole = lv===1?true:pick([true,false]);
+  if(pole){const L=s*ri(4,20);
+    return{cat:'通過算',q:`長さ${L}mの列車が時速${vkmh}km(秒速${s}m)で走っている。電柱を通過するのに何秒かかるか。`,
+      a:`${L/s}秒`,sol:`電柱通過は列車の長さ分だけ進む → ${L}÷${s} = ${L/s}秒`,
+      choices:numOpts(L/s,[L,L/s+s,(L+s)/s],'秒')};}
+  const L=s*ri(2,8),P=s*ri(6,20),tt=(L+P)/s;
+  return{cat:'通過算',q:`長さ${L}mの列車が時速${vkmh}km(秒速${s}m)で、長さ${P}mの鉄橋を渡り始めてから渡り終わるまで何秒かかるか。`,
+    a:`${tt}秒`,sol:`進む距離 = 列車 ${L}m + 鉄橋 ${P}m = ${L+P}m → ${L+P}÷${s} = ${tt}秒`,
+    choices:numOpts(tt,[P/s,L/s,(P-L>0?(P-L)/s:tt+3)],'秒')};
+};
+
+// 11) 濃度算
+GEN.noudo=(lv)=>{
+  const mixing = lv===1?false:pick([true,false]);
+  if(mixing){
+    let c1,c2,W1,W2,res,tries=0;
+    do{c1=pick([4,5,6,8,10,12,15,20]);c2=pick([4,5,6,8,10,12,15,20]);W1=ri(1,5)*100;W2=ri(1,5)*100;tries++;res=(c1*W1+c2*W2)/(W1+W2);}
+    while((c1===c2||!Number.isInteger(res))&&tries<300);
+    if(!Number.isInteger(res))res=Math.round(res);
+    return{cat:'濃度算',q:`${c1}%の食塩水${W1}gと${c2}%の食塩水${W2}gを混ぜると、何%の食塩水になるか。`,
+      a:`${res}%`,sol:`食塩 ${c1*W1/100}g+${c2*W2/100}g=${(c1*W1+c2*W2)/100}g、全体 ${W1+W2}g → ${(c1*W1+c2*W2)/100}÷${W1+W2}×100 = ${res}%`,
+      choices:numOpts(res,[(c1+c2)/2,c1,c2,res+2],'%')};
+  }
+  let c,W,A,res,tries=0;
+  const cset=lv===1?[10,20]:[8,10,12,15,20,25];
+  do{c=pick(cset);W=ri(1,lv===1?3:4)*100;A=ri(1,lv===1?3:4)*100;tries++;res=(c*W)/(W+A);}
+  while(!Number.isInteger(res)&&tries<300);
+  if(!Number.isInteger(res))res=Math.round(res);
+  return{cat:'濃度算',q:`${c}%の食塩水${W}gに水を${A}g加えると、何%の食塩水になるか。`,
+    a:`${res}%`,sol:`食塩は ${c*W/100}g のまま、全体は ${W+A}g → ${c*W/100}÷${W+A}×100 = ${res}%`,
+    choices:numOpts(res,[c,Math.max(1,c-3),res+3,res+5],'%')};
+};
+
+// 12) 虫食い算
+GEN.mushikui=(lv)=>{
+  const sub = lv===1?false:pick([true,false,false]);
+  if(!sub){
+    const x=ri(11,89),y=ri(11,89),z=x+y,xs=String(x),ys=String(y),zs=String(z);
+    const who=pick(['x','y']),pos=ri(0,1),digit=(who==='x'?xs:ys)[pos];
+    const mk=(s,p)=>s.split('').map((c,i)=>i===p?'□':c).join('');
+    const xm=who==='x'?mk(xs,pos):xs,ym=who==='y'?mk(ys,pos):ys;
+    return{cat:'虫食い算',q:`次の計算が成り立つとき、□に入る数字はいくつか。\n${xm} + ${ym} = ${zs}`,
+      a:`${digit}`,sol:`${xs} + ${ys} = ${zs} なので □ = ${digit}`,choices:digitOpts(digit)};
+  }
+  let x=ri(40,99),y=ri(11,x-10),z=x-y,xs=String(x),ys=String(y),zs=String(z);
+  const who=pick(['x','y']),pos=ri(0,1),digit=(who==='x'?xs:ys)[pos];
+  const mk=(s,p)=>s.split('').map((c,i)=>i===p?'□':c).join('');
+  const xm=who==='x'?mk(xs,pos):xs,ym=who==='y'?mk(ys,pos):ys;
+  return{cat:'虫食い算',q:`次の計算が成り立つとき、□に入る数字はいくつか。\n${xm} − ${ym} = ${zs}`,
+    a:`${digit}`,sol:`${xs} − ${ys} = ${zs} なので □ = ${digit}`,choices:digitOpts(digit)};
+};
+
+// 13) n進法
+GEN.nsuu=(lv)=>{
+  const base=lv===1?2:pick([2,2,3,5]);
+  const toBase = pick([true,false]);
+  if(toBase){const dec=ri(6,lv===1?31:(base===2?63:base===3?80:120)),rep=dec.toString(base);
+    return{cat:'n進法',q:`10進法の ${dec} を ${base}進法で表すといくつか。`,
+      a:rep,sol:`${dec} を ${base} で割り続けた余りを下から並べる → ${rep}`,choices:baseOpts(dec,base)};}
+  const len=lv===1?ri(3,4):ri(4,6);let rep=''+ri(1,base-1);for(let i=1;i<len;i++)rep+=ri(0,base-1);
+  const dec=parseInt(rep,base);
+  return{cat:'n進法',q:`${base}進法の ${rep} を10進法で表すといくつか。`,
+    a:`${dec}`,sol:`各位に ${base} の累乗を掛けて足す → ${dec}`,choices:numOpts(dec,[dec+1,dec-1,dec+base])};
+};
+
+// 14) 順列
+GEN.junretsu=(lv)=>{
+  const line = lv===1?true:pick([true,false]);
+  if(line){const n=ri(4,lv===1?6:7),r=ri(2,Math.min(lv===1?3:4,n-1)),v=nPr(n,r);
+    return{cat:'順列',q:`${n}人の中から${r}人を選んで1列に並べる。並べ方は全部で何通りか。`,
+      a:`${v}通り`,sol:`${n}P${r} = ${Array.from({length:r},(_,i)=>n-i).join('×')} = ${v}通り`,
+      choices:numOpts(v,[nCr(n,r),fact(n),nPr(n,r-1)],'通り')};}
+  const n=ri(4,6),v=fact(n);
+  return{cat:'順列',q:`${n}人が1列に並ぶ。並び方は全部で何通りか。`,
+    a:`${v}通り`,sol:`${n}! = ${Array.from({length:n},(_,i)=>n-i).join('×')} = ${v}通り`,
+    choices:numOpts(v,[fact(n-1),n*n,v/2],'通り')};
+};
+
+// 15) 組合せ
+GEN.kumiawase=(lv)=>{
+  const n=ri(4,lv===1?7:9),r=ri(2,Math.min(lv===1?3:4,n-1)),v=nCr(n,r);
+  return{cat:'組合せ',q:`${n}人の中から${r}人を選ぶ。選び方は全部で何通りか。`,
+    a:`${v}通り`,sol:`${n}C${r} = ${n}P${r} ÷ ${r}! = ${nPr(n,r)}÷${fact(r)} = ${v}通り`,
+    choices:numOpts(v,[nPr(n,r),nCr(n,r-1),v+1],'通り')};
+};
+
+// 16) 確率
+GEN.kakuritsu=(lv)=>{
+  const t=lv===1?pick([1,2]):ri(0,2);
+  if(t===0){const rd=ri(2,5),wt=ri(2,5),n=rd+wt,num=nCr(rd,2),den=nCr(n,2);
+    return{cat:'確率',q:`赤玉${rd}個と白玉${wt}個が入った袋から同時に2個取り出すとき、2個とも赤である確率はいくらか。`,
+      a:fs(num,den),sol:`${rd}C2 / ${n}C2 = ${num}/${den} = ${fs(num,den)}`,
+      choices:fracOpts(num,den,'',[[rd*wt,den],[nCr(wt,2),den],[rd,n],[1,n]])};}
+  if(t===1){const sum=pick([5,6,7,8,9]),ways=[4,5,6,5,4][sum-5];
+    return{cat:'確率',q:`2個のサイコロを同時に投げるとき、出た目の和が${sum}になる確率はいくらか。`,
+      a:fs(ways,36),sol:`和が${sum}になる目の組は${ways}通り → ${ways}/36 = ${fs(ways,36)}`,
+      choices:fracOpts(ways,36,'',[[ways-1,36],[ways+1,36],[ways-2||7,36],[ways+2,36]])};}
+  const k=ri(2,4),den=Math.pow(2,k);
+  return{cat:'確率',q:`${k}枚の硬貨を同時に投げるとき、すべて表が出る確率はいくらか。`,
+    a:fs(1,den),sol:`各硬貨が表になる確率 1/2 を${k}回 → (1/2)^${k} = ${fs(1,den)}`,
+    choices:fracOpts(1,den,'',[[1,den*2],[1,den/2],[k,den],[1,den+1]])};
+};
+
+
+// ---------- app ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const BADGES=['A','B','C','D','E','F','G','H'];
+
+const CATS=[
+  ['mix','総合ミックス'],
+  ['rieki','損益算'],['waribiki','料金の割引'],['bunkatsu','分割払い'],['seisan','料金の精算'],
+  ['wariai','割合'],['shigoto','仕事算'],['sokudo','速さ・距離・時間'],['jikoku','時刻表・駅伝'],
+  ['tabibito','旅人算'],['tsuuka','通過算'],['noudo','濃度算'],['mushikui','虫食い算'],
+  ['nsuu','n進法'],['junretsu','順列'],['kumiawase','組合せ'],['kakuritsu','確率']
+];
+const cfg={cat:'mix', lv:1, cnt:5};
+
+const grid=$('#catGrid');
+CATS.forEach(([key,label])=>{
+  const b=document.createElement('button');
+  b.className='cat'+(key==='mix'?' mix':''); b.textContent=label;
+  b.setAttribute('aria-pressed', key===cfg.cat?'true':'false');
+  b.onclick=()=>{ grid.querySelectorAll('.cat').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); cfg.cat=key; refreshBest(); };
+  grid.appendChild(b);
+});
+function bindPills(sel,field){
+  $(sel).querySelectorAll('.pill').forEach(p=>{
+    p.onclick=()=>{ $(sel).querySelectorAll('.pill').forEach(x=>x.setAttribute('aria-pressed','false')); p.setAttribute('aria-pressed','true'); cfg[field]=+p.dataset[field]; refreshBest(); };
+  });
+}
+bindPills('#lvPills','lv'); bindPills('#cntPills','cnt');
+
+// storage
+let STATS={};
+function loadStats(){ try{ const r=localStorage.getItem('spi2:stats'); if(r) STATS=JSON.parse(r); }catch(e){} }
+function saveStats(){ try{ localStorage.setItem('spi2:stats',JSON.stringify(STATS)); }catch(e){} }
+const keyOf=()=>`${cfg.cat}:${cfg.lv}`;
+function refreshBest(){ const s=STATS[keyOf()], el=$('#bestVal'); if(s&&s.best){ el.classList.remove('none'); el.innerHTML=s.best.toFixed(1)+'<span style="font-size:.8rem;color:var(--muted)"> 秒/問</span>'; } else { el.classList.add('none'); el.textContent='記録なし'; } }
+
+function genOne(){
+  const keys=Object.keys(GEN);
+  for(let t=0;t<6;t++){
+    const k = cfg.cat==='mix' ? keys[Math.floor(Math.random()*keys.length)] : cfg.cat;
+    const p=GEN[k](cfg.lv);
+    if(p&&Array.isArray(p.choices)&&p.choices.length===8&&new Set(p.choices).size===8&&p.choices.includes(p.a)) return p;
+  }
+  return GEN[cfg.cat==='mix'?'rieki':cfg.cat](cfg.lv);
+}
+
+const S={list:[],idx:0,laps:[],answered:false,correctCount:0,accum:0,pStart:0,raf:0,running:false};
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); }
+
+function startDrill(){
+  S.list=Array.from({length:cfg.cnt},()=>genOne());
+  S.idx=0; S.laps=[]; S.correctCount=0; S.accum=0; S.running=true;
+  show('#drill'); loadProblem(); tick();
+}
+function tick(){
+  if(!S.running) return;
+  const shown = S.accum + (S.answered?0:(performance.now()-S.pStart)/1000);
+  $('#clockNum').textContent=shown.toFixed(1);
+  S.raf=requestAnimationFrame(tick);
+}
+function loadProblem(){
+  const p=S.list[S.idx]; S.answered=false; S.pStart=performance.now();
+  $('#hudClock').classList.remove('paused');
+  $('#hudCount').textContent=`${S.idx+1} / ${cfg.cnt}`;
+  $('#progFill').style.width=`${(S.idx/cfg.cnt)*100}%`;
+  $('#qText').innerHTML=esc(p.q).replace(/\n/g,'<br>');
+  const box=$('#choices'); box.innerHTML='';
+  p.choices.forEach((c,i)=>{
+    const b=document.createElement('button'); b.className='choice'; b.dataset.idx=i;
+    b.innerHTML=`<span class="badge">${BADGES[i]}</span><span class="txt"></span>`;
+    b.querySelector('.txt').textContent=c; b.onclick=()=>choose(i);
+    box.appendChild(b);
+  });
+  $('#reveal').classList.remove('show');
+  $('#nextBtn').classList.add('hidden');
+  $('.qwrap').scrollTop=0;
+}
+function choose(i){
+  if(S.answered) return; S.answered=true;
+  const p=S.list[S.idx];
+  const t=(performance.now()-S.pStart)/1000; S.accum+=t; // freeze timer here
+  $('#hudClock').classList.add('paused');
+  const picked=p.choices[i], ok=(picked===p.a);
+  if(ok) S.correctCount++;
+  try{ navigator.vibrate&&navigator.vibrate(ok?12:[0,35]); }catch(e){}
+  S.laps.push({cat:p.cat, time:t, ok});
+  $('#choices').querySelectorAll('.choice').forEach(b=>{
+    const c=b.querySelector('.txt').textContent; b.classList.add('locked');
+    if(c===p.a) b.classList.add('correct');
+    else if(+b.dataset.idx===i) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  const rt=$('#rTag'); rt.className='rtag '+(ok?'ok':'ng'); rt.textContent=(ok?'正解':'不正解')+' ・ '+p.cat;
+  $('#rSol').innerHTML='解き方： '+esc(p.sol);
+  $('#reveal').classList.add('show');
+  const nb=$('#nextBtn'); nb.classList.remove('hidden'); nb.textContent=(S.idx+1>=cfg.cnt)?'結果を見る →':'次へ →';
+}
+function nextProblem(){ if(!S.answered) return; S.idx++; if(S.idx>=cfg.cnt) finish(); else loadProblem(); }
+
+$('#nextBtn').onclick=nextProblem;
+$('#quitBtn').onclick=()=>{ S.running=false; cancelAnimationFrame(S.raf); show('#start'); };
+document.addEventListener('keydown',e=>{
+  if(!$('#drill').classList.contains('active')) return;
+  if(!S.answered && e.key>='1' && e.key<='8'){ const b=$('#choices').querySelectorAll('.choice')[+e.key-1]; if(b) b.click(); }
+  else if(S.answered && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); nextProblem(); }
+});
+
+function finish(){
+  S.running=false; cancelAnimationFrame(S.raf); $('#progFill').style.width='100%';
+  const total=S.accum, avg=total/cfg.cnt, acc=Math.round((S.correctCount/cfg.cnt)*100);
+  $('#avgVal').textContent=avg.toFixed(1);
+  $('#scoreVal').innerHTML=`${S.correctCount}<small>/${cfg.cnt}</small>`;
+  $('#accVal').innerHTML=`${acc}<small>%</small>`;
+  const prev=STATS[keyOf()]&&STATS[keyOf()].best, v=$('#verdict');
+  if(prev==null || avg<prev){ v.className='verdict best'; v.textContent=prev==null?'初回記録！':`自己ベスト更新！ −${(prev-avg).toFixed(1)}秒`; STATS[keyOf()]={best:avg}; saveStats(); }
+  else { v.className='verdict near'; v.textContent=`ベストまで あと ${(avg-prev).toFixed(1)}秒`; }
+  const list=$('#lapList'); list.innerHTML='';
+  S.laps.forEach((l,i)=>{ const row=document.createElement('div'); row.className='lap';
+    row.innerHTML=`<span class="mk ${l.ok?'ok':'ng'}">${l.ok?'✓':'✕'}</span><span class="lc">${i+1}. ${esc(l.cat)}</span><span class="lt">${l.time.toFixed(1)}s</span>`;
+    list.appendChild(row); });
+  const acts=$('#resultActions'); acts.innerHTML='';
+  const again=document.createElement('button'); again.className='btn primary'; again.textContent='同じ設定でもう一度'; again.onclick=startDrill;
+  const home=document.createElement('button'); home.className='btn ghost'; home.textContent='設定を変える'; home.onclick=()=>{ refreshBest(); show('#start'); };
+  acts.appendChild(again); acts.appendChild(home);
+  show('#result'); $('#result').scrollTop=0;
+}
+
+$('#startBtn').onclick=startDrill;
+loadStats(); refreshBest();
+
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(e){ console.warn('SW registration failed',e); });
+  });
+}
+</script>
+</body>
+</html>

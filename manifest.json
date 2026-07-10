@@ -1,0 +1,17 @@
+{
+  "name": "SPI 非言語ドリル",
+  "short_name": "SPIドリル",
+  "description": "SPI非言語（損益算・仕事算・確率など）を本番形式の8択＋解き方で練習するドリル",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F131A",
+  "theme_color": "#0F131A",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
